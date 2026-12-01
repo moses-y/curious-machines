@@ -33,6 +33,7 @@ Thanks to Anthropic, the team behind [Claude](http://clau.de/tigrisli), for spon
 - [Blinkt!](https://shop.pimoroni.com/products/blinkt) (eight RGB lights): £6
 - [GPIO splitter, 1 to 3](https://www.amazon.co.uk/dp/B0HG8FCZFT) (connects the boards to the Pi’s GPIO header, and comes with standoffs): £8
 - [Mini speaker, 4Ω 3W with JST-PH connector](https://shop.pimoroni.com/products/mini-speaker-4-3w-with-jst-ph-connector) (plugs straight into the ReSpeaker, and has M2.5 mounting holes 32.5mm apart if you want to fix it to something): £6
+- Optional: [UPS HAT for Raspberry Pi Zero](https://thepihut.com/products/uninterruptible-power-supply-ups-hat-for-raspberry-pi-zero) with its 1000mAh battery (a rechargeable battery board that sits under the Pi, so the sampler runs without a cable): about £28
 - microSD card, 32GB or bigger: £15
 - Micro-USB power supply (the Zero uses micro-USB): £8
 - M2.5 standoffs and screws, usually included with the splitter
@@ -146,6 +147,8 @@ If you’re using the Grove OLED, you can skip the soldering step. Check its con
 ![The GPIO splitter pressed onto the Pi's header](images/splitter-on-pi.jpg)
 
 Keep the Pi disconnected from power while you assemble it.
+
+If you’re using the UPS HAT, fit it first. Screw it under the Pi on its standoffs, so its spring pins press against the underside of the Pi’s header, and leave its switch **OFF** while you build.
 
 1. **Fit the splitter to the Pi.** Line up all forty pins and press down evenly.
 2. **Fit the ReSpeaker to the splitter.**
@@ -690,7 +693,7 @@ ssh pi@field-sampler.local
 sudo systemctl enable --now sampler
 ```
 
-The sampler will now start when the Pi boots. Connect a USB battery pack to the **PWR** port to use it away from your desk.
+The sampler will now start when the Pi boots. To use it away from your desk, connect a USB battery pack to the **PWR** port, or switch on the UPS HAT if you fitted one.
 
 Before taking it outside, ask Claude to add a shutdown control that won’t conflict with recording. Test it while you’re still at your desk. Shut the Pi down before disconnecting power to avoid corrupting the SD card.
 
