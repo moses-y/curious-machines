@@ -21,7 +21,7 @@ Thanks to Anthropic, the team behind [Claude](http://clau.de/tigrisli), for spon
 
 ## What you need
 
-<!-- photo parts.jpg: all the parts laid out on a cutting mat -->
+![The parts on a cutting mat, each one labelled](images/parts.jpg)
 
 ### Parts
 
@@ -39,7 +39,7 @@ Thanks to Anthropic, the team behind [Claude](http://clau.de/tigrisli), for spon
 
 > **Check your ReSpeaker version before you start.** This guide uses **v2**. The v1 board has a different audio chip and needs a different driver. [Seeed’s wiki](https://wiki.seeedstudio.com/ReSpeaker_2_Mics_Pi_HAT/) explains how to identify your board.
 
-**The OLED needs soldering.** Its five-pin header comes loose, so you’ll need a soldering iron and solder. You’ll also need four jumper wires to connect it to the splitter. A [Grove OLED](https://thepihut.com/products/grove-oled-display-1-12-sh1107-v3-0-spi-iic-3-3v-5v) is an alternative if you want a plug-in connection, but its cabling differs from the wiring shown below.
+**The OLED needs soldering.** Its five-pin header comes loose, so you’ll need a soldering iron and solder. Once the header is on, the screen pushes straight onto the splitter, with no wires. A [Grove OLED](https://thepihut.com/products/grove-oled-display-1-12-sh1107-v3-0-spi-iic-3-3v-5v) is an alternative if you’d rather not solder, but it connects differently from the way shown below.
 
 ### On your laptop
 
@@ -54,6 +54,8 @@ Thanks to Anthropic, the team behind [Claude](http://clau.de/tigrisli), for spon
 
 ## How the parts fit together
 
+![The finished sampler from above: speaker, screen, lights, touch pads and encoder](images/whole-device.jpg)
+
 The GPIO splitter lets the ReSpeaker, Blinkt! and screen connect to the Pi’s single GPIO header. The touch pads and encoder plug into the ReSpeaker.
 
 Here’s how the connections are shared. GPIO numbers in this guide use **BCM numbering**, rather than physical header positions:
@@ -63,7 +65,7 @@ Here’s how the connections are shared. GPIO numbers in this guide use **BCM nu
 | ReSpeaker | onto the splitter | I2S (18, 19, 20, 21), button on 17 | – |
 | Touch pads | Grove **I2C** socket on the ReSpeaker | I2C (2, 3) | 0x5b |
 | Encoder | Grove **digital** socket on the ReSpeaker | 12 and 13 | – |
-| OLED | four jumper wires to the splitter | I2C (2, 3) | 0x3c |
+| OLED | pushed onto the splitter’s spare pins | I2C (2, 3) | 0x3c |
 | Blinkt! | onto the splitter | 23 and 24 | – |
 
 The touch pads and screen share the two I2C signal wires. Each has its own address, which lets the Pi communicate with them separately.
@@ -126,11 +128,11 @@ Lite has no desktop interface, which leaves more of the Pi’s limited memory av
 
 ## 2. Solder the OLED
 
-<!-- photo solder-oled.jpg: the five-pin header being soldered onto the OLED -->
+![The OLED with its curved header soldered on](images/oled-header.jpg)
 
-Use the **straight** header supplied with the screen. This lets you connect it with jumper wires and choose where to mount it.
+Use the **curved (right-angle) header** supplied with the screen: the one with bent pins and a black socket, not the straight strip of pins. With it fitted, the screen pushes straight onto the splitter in step 5.
 
-1. Push the header through from the back so the pins stick out.
+1. Push the header’s pins through from the back, so the socket sticks out past the bottom edge of the board.
 2. Heat the pad and the pin together for a couple of seconds.
 3. Feed solder into the joint, not onto the iron.
 4. Repeat for all five pins.
@@ -141,22 +143,26 @@ If you’re using the Grove OLED, you can skip the soldering step. Check its con
 
 ## 3. Build the stack
 
-<!-- photo splitter-on-pi.jpg: the GPIO splitter being pressed onto the Pi -->
+![The GPIO splitter pressed onto the Pi's header](images/splitter-on-pi.jpg)
 
-Keep the Pi disconnected from power while you assemble and wire it.
+Keep the Pi disconnected from power while you assemble it.
 
 1. **Fit the splitter to the Pi.** Line up all forty pins and press down evenly.
 2. **Fit the ReSpeaker to the splitter.**
 3. **Fit Blinkt! to the splitter.** It uses two GPIO signal pins, but sits on a full header.
 4. **Secure the boards with standoffs.** These support the stack and take strain off the pins.
 
-<!-- photo stack-side.jpg: the assembled stack seen from the side, with standoffs fitted -->
+![The ReSpeaker and Blinkt! fitted to the splitter, with the screen on its end pins](images/stack-boards.jpg)
+
+![The finished stack from the side, with standoffs between the boards](images/stack-side.jpg)
+
+The second photo shows the finished stack, with the cables from step 4 already plugged in.
 
 Check the alignment from the side as well as from above. It’s easy to fit a board one row out.
 
 ## 4. Plug in the pads and the knob
 
-<!-- photo grove-cables.jpg: grove cables from the touch pads and encoder plugged into the ReSpeaker -->
+![Grove cables running from the touch pads and encoder to the ReSpeaker](images/grove-cables.jpg)
 
 Use the Grove cables supplied with the pads and encoder to connect them to the ReSpeaker:
 
@@ -165,33 +171,38 @@ Use the Grove cables supplied with the pads and encoder to connect them to the R
 
 Check the labels before connecting them. The sockets look alike, but serve different functions.
 
-## 5. Wire the screen
+## 5. Fit the screen
 
-<!-- photo oled-wiring.jpg: the OLED connected to the splitter with four jumper wires -->
+![The OLED pushed onto the end pins of the GPIO splitter](images/oled-on-splitter.jpg)
 
-Connect the OLED to the splitter’s spare pins with four jumper wires:
+Push the OLED’s socket onto the splitter’s spare pins, at the end nearest the Pi’s SD card slot. It covers the first five pins in the odd-numbered row:
 
 | OLED pad | Pi pin |
 |---|---|
-| 3-6V | 3V3 |
-| SDA | GPIO2 |
-| SCL | GPIO3 |
-| GND | GND |
+| 3-6V | 3V3 (pin 1) |
+| SDA | GPIO2 (pin 3) |
+| SCL | GPIO3 (pin 5) |
+| ⊘ | GPIO4 (pin 7), not used |
+| GND | GND (pin 9) |
 
-The fourth pad is marked with a crossed-out circle, which means not connected. Skip it.
+The fourth pad is marked with a crossed-out circle, which means not connected. It sits on a pin, but the screen doesn’t use it.
 
-**Check each connection before powering on**, especially 3V3 and GND. Incorrect power wiring can damage the boards.
+**Check the position before powering on.** 3-6V must sit on 3V3 and GND on GND. If the screen is one pin along, or on the other row, the power pins are wrong and that can damage the boards.
 
 ## 6. Connect the speaker and power on
 
-<!-- photo speaker-jst.jpg: the speaker plugged into the ReSpeaker's JST socket -->
+![The speaker's plug in the ReSpeaker's JST socket](images/speaker-jst.jpg)
 
 1. Plug the speaker into the ReSpeaker’s JST socket.
 2. Insert the SD card into the Pi.
 3. Connect micro-USB power to the port marked **PWR**.
 4. Allow about 3 minutes for the first boot.
 
+![The SD card sliding into the Pi's card slot](images/sd-card.jpg)
+
 The screen will stay blank until you run code to draw on it. The Pi’s green activity light should flicker as it starts.
+
+![The stack with power connected and the Pi's green light on](images/power-on.jpg)
 
 ## 7. Connect from your laptop
 
@@ -202,6 +213,8 @@ ssh pi@field-sampler.local
 ```
 
 On your first connection, type `yes` to accept the host key, then enter your Pi password. The terminal won’t show characters as you type the password.
+
+![Terminal showing the first SSH connection, the host key question answered yes, and the password prompt](images/ssh-first-login.png)
 
 Once connected, your prompt will show `pi@field-sampler`. Commands entered here run on the Pi.
 
@@ -269,6 +282,10 @@ echo "dtoverlay=respeaker-2mic-v2_0" | sudo tee -a /boot/firmware/config.txt
 sudo reboot
 ```
 
+Just before the reboot, the terminal should look something like this:
+
+![Terminal showing the driver commands run one after another without errors](images/driver-commands.png)
+
 > The original Pi Zero W and the Pi Zero 2 W are different boards. When consulting Seeed’s documentation, check that the instructions match your Pi, ReSpeaker version and operating system.
 
 The reboot will close your SSH connection. Give the Pi time to restart, then reconnect and list its audio devices:
@@ -280,6 +297,8 @@ ssh pi@field-sampler.local
 ```bash
 aplay -l
 ```
+
+![Terminal output of aplay -l listing seeed2micvoicec as card 0](images/aplay-list.png)
 
 Look for **`seeed2micvoicec`** and note its card number. The examples below use **card 0**. If yours has a different number, update the audio commands and the `CLAUDE.md` file in step 17 to match.
 
@@ -301,6 +320,8 @@ Press **F3** for the Playback controls. Then use **left and right arrows** to mo
 
 Continue moving right to check for controls beyond the edge of the window.
 
+![alsamixer with PCM at 90 and Line, Line DAC, Line PGA and HP at 100](images/alsamixer.png)
+
 If a control shows **MM** at the bottom it's muted. Press **M** to switch it to **OO**.
 
 Press **Esc** to exit, then save the settings so they persist after a reboot:
@@ -321,11 +342,13 @@ arecord -D plughw:0,0 -f S16_LE -r 48000 -c 2 -d 5 test.wav
 aplay -D plughw:0,0 test.wav
 ```
 
+![Terminal showing the record command followed by the playback command](images/record-playback.png)
+
 You should hear your recording through the speaker. If you don’t, check the card number, mixer settings and speaker connection before continuing.
 
 ## 12. Test the screen
 
-<!-- photo screen-test.jpg: the OLED showing FIELD SAMPLER inside a white border -->
+![The OLED showing FIELD SAMPLER inside a white border](images/screen-test.jpg)
 
 Give your user access to the hardware interfaces and install the packages used by the screen library. Run these commands one at a time:
 
@@ -365,13 +388,13 @@ Press `Ctrl+O`, then Enter to save, and `Ctrl+X` to exit. Run the test again to 
 
 ## 13. Test the pads
 
-<!-- photo touch-pads.jpg: a finger touching one of the eight touch pads -->
-
 ```bash
 python3 ~/sampler/test-pads.py
 ```
 
 Touch each pad in turn. You should see `pad 0` to `pad 3` and `pad 8` to `pad 11`. Numbers 4 to 7 never appear, because those channels aren't wired to a pad on this board.
+
+![Terminal output of the pad test, listing pad numbers as each pad is touched](images/pads-output.png)
 
 Make a note of which physical pad gives which number. The order may not be what you'd guess from looking at the board, and you'll want to know when you're deciding what each one does.
 
@@ -392,6 +415,8 @@ python3 ~/sampler/test-encoder.py
 ```
 
 Turn it clockwise and the count should go up; turn it back and it goes down.
+
+![Terminal output of the knob test, with the step count changing as the knob turns](images/knob-output.png)
 
 `Ctrl+C` to stop.
 
@@ -438,6 +463,8 @@ claude --version
 ```
 
 If that prints a version number you're set. The installer tells you the same thing in its setup notes, but it's easy to miss under the "Installation complete" message.
+
+![Terminal showing the installer's setup notes, the PATH line being run, and claude --version printing a version number](images/claude-install.png)
 
 Don't start Claude yet. There's some setup to do first, and it's easier outside a running session.
 
@@ -557,6 +584,8 @@ Follow the prompts to sign in with your Claude account and trust the folder.
 
 Then describe how you want the sampler to work. Ask Claude to write the code, deploy it to the Pi and run it so you can test the controls.
 
+![Claude Code in the terminal with a first prompt describing the sampler](images/claude-first-prompt.png)
+
 **How the code gets sent from your computer to the Pi**
 
 You won't type these, but it's worth knowing what's happening. Claude writes the file on your laptop, then runs two commands from the `CLAUDE.md` you just made, one to copy the folder over, one to run it on the Pi:
@@ -627,6 +656,10 @@ make the pads play their sound backwards when I turn the encoder past halfway
 ```
 show a waveform of each sound on the OLED when I tap its pad
 ```
+
+This is the sampler after a few rounds of changes, on a screen for playing one sound as notes:
+
+![The sampler in a hand, its screen showing a grid of note names and the lights lit in different colours](images/sampler-keys-screen.jpg)
 
 More ideas are in [prompts.md](prompts.md).
 

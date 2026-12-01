@@ -145,7 +145,7 @@ The test script does this already. Worth knowing when Claude writes your sampler
 
 **`3c` is missing (OLED)**
 
-Check all four wires, and check them twice. The usual culprits are a jumper on the wrong pin of the splitter, or the header not fully seated after soldering.
+Check the screen is pushed fully onto the splitter, on the five pins shown in step 5. The usual culprits are the socket sitting one pin along or on the other row, or a header joint that didn't take when soldering.
 
 **Everything disappears from `i2cdetect` when you turn the knob**
 
