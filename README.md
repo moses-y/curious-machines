@@ -16,9 +16,17 @@ This project is about exploring what a camera can mean beyond simply taking pict
 
 [![Start here](https://img.shields.io/badge/Start_here_%E2%86%92-CA0000?style=for-the-badge)](01-camera/)
 
-## More coming
+## Project 02 · Build a portable sampler with live recording
 
-**Project 02 ·** Coming soon
+What do the sounds around you become when you can play them back with your fingers?
+
+This project is a small sampler you can take with you. Record a door closing, a passing train, or your own voice, then play those sounds on eight touch pads and turn them into a beat!
+
+[![The field sampler held in a hand: touch pads, rotary encoder, Blinkt! lights, speaker and OLED screen](02-field-sampler/images/field-sampler-hero.jpg)](02-field-sampler/)
+
+[![Start here](https://img.shields.io/badge/Start_here_%E2%86%92-CA0000?style=for-the-badge)](02-field-sampler/)
+
+## More coming
 
 **Project 03 ·** Coming soon
 
