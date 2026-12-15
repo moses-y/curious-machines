@@ -13,6 +13,7 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 - 2026-12-15: The venv pip install is pinned to the system numpy version, so onnxruntime can't pull in a second numpy that picamera2 wasn't built against. Not yet tested on the Pi.
 - 2026-12-15: Gamepad cradle STL is in the repo as `gamepad-cradle.stl`.
 - 2026-12-15: Steps 1 to 11 are filmed, so new steps go after step 11 and setup.sh's printed steps stay as they are. The screen and button test is step 12, downloaded with its own curl command instead of being added to setup.sh.
+- 2026-12-15: `troubleshooting.md` started, with the two real failures from today (GPIO 9 and the slow I2C clock wire).
 - 2026-12-15: `test-buttons.py` covers three of the five part tests in one go (screen, the screen's buttons, gamepad). It polls `read_button` and never uses `on_button_pressed`, so it doesn't depend on RPi.GPIO's edge detection. Camera and depth tests still to write.
 
 ## Flashing (from the footage, 01-setting-pi.mov)
@@ -51,7 +52,7 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 
 ## Still to check on the Pi
 
-- `test-buttons.py` on the real console: the picture is the right way up, A and B draw on the same side as the real buttons, the gamepad drawing matches the gamepad, the screen's light and the gamepad's four lights come on, and the pictures a second figure (goes in Measured below)
+- `test-buttons.py` with the gamepad found: each gamepad button lights its own spot, and the gamepad's four lights fill up. Also whether the screen board's own light glows while a screen button is held.
 - The Pi's `~/game-console/CLAUDE.md` was written by the first setup.sh, so it still says "SPI on 7, 8, 9, 10, 11". It gets replaced with confirmed facts after the tests anyway.
 - The RPi.GPIO build. displayhatmini asks pip for `RPi.GPIO`. The system's python3-rpi-lgpio doesn't count for pip, so pip compiles RPi.GPIO 0.7.1 (2022) into the venv, where it hides rpi-lgpio. Two things to watch in the filmed run:
   - Whether it compiles on Python 3.13. If the pip step dies here, the fix to try is `pip install --no-deps displayhatmini` plus `st7789`, with `sudo apt install python3-rpi-lgpio`.
@@ -60,7 +61,6 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 - displayhatmini and qwstpad: read their source in the venv and compare with the notes above
 - Where the PiSugar's auto startup switch is on the board, and how it's labelled
 - Parts list links and prices, and the cradle's print settings
-- setup.sh says "See troubleshooting.md" when pip or the load check fails, and `03-game-console/troubleshooting.md` doesn't exist yet. Write it from the real failures below.
 
 ## Commands that worked, in order
 
@@ -84,6 +84,22 @@ Raw notes for writing the guide. Newest at the bottom of each section.
   - The Pi's config.txt also has `dtoverlay=nospi10` on line 52. It's under `[pi5]` in the stock file, so it does nothing on a Pi 4.
   - The test's first error message blamed the screen's seating. That was wrong: a loose screen never raises an error, it just stays dark. The test now prints the full error.
 - 2026-12-15, the gamepad isn't answering. `i2cdetect -y 1` shows an empty grid and the test says `Gamepad: not found`. The bus itself is healthy: SDA and SCL both read high and the scan takes 0.05 seconds, so the PiSugar's switch isn't holding the clock low. Nothing is connected at 0x21, so it's the cable or the socket. Not fixed yet.
+  - Tigris's photo (IMG_6677) shows the cable in the gamepad's right-hand Qw/ST socket, with the other plug under the bottom edge of the screen board. Both look plugged in. A second full scan, a read-mode scan and direct reads at 0x21, 0x23, 0x25 and 0x27 all find nothing. `vcgencmd get_throttled` is 0x0. So it's the plug seating, the cable or the gamepad itself.
+  - Still nothing after Tigris reseated it. More checks from the laptop, all pointing away from the Pi: with GPIO 2 and 3 switched to plain outputs the Pi can pull each wire low and it springs back high when released, so neither wire is shorted or stuck. Every bus was scanned (0, 1, 10, 20, 21, 22) and the gamepad isn't on any of them. Buses 10 and 22 show the camera. Software can't go further. What's left is physical: the plug under the screen board (hard to push home with the Pi, cradle and camera ribbon in the way), the cable, or the gamepad.
+  - No ID chip from the screen board shows up either (`/proc/device-tree/hat` doesn't exist, bus 0 is empty). Not known whether the Display HAT Mini has one.
+  - FOUND, and the notes above blamed the wrong thing. The gamepad, its cable and both sockets are fine. The I2C clock wire (SCL, GPIO 3) is slow to rise. Measured by pulling each wire low, letting go and timing how long it takes to read high again: SDA about 3 microseconds (as fast as the test can see), SCL about 44 microseconds, six runs each, very consistent. At the default 100,000Hz the clock only gets 5 microseconds to rise, so no device can follow it.
+  - The clue was the error number. The library failed with `OSError(5, 'Input/output error')` at every address. A device that simply isn't there gives error 121 (no acknowledgement). Error 5 means the bus itself misbehaved.
+  - Proof: with the bus slowed down (`sudo dtparam i2c_arm_baudrate=N`, then unbind and bind `fe804000.i2c` under `/sys/bus/platform/drivers/i2c-bcm2835/`), `i2cdetect -y 1` finds nothing at 100,000 or 50,000Hz and finds `21` at 20,000, 10,000 and 5,000Hz.
+  - Something on SCL is adding roughly 30 nanofarads. The only other thing touching GPIO 3 is the PiSugar S Plus, which uses that pin for its button and auto startup. Not yet proven to be the PiSugar: the test is to take it off, or flip its auto startup switch, and time the wire again.
+  - The built-in I2C controller is too fussy to rely on with this wire. Clean sweep, 20 tries each (write / the library's combined read / a read split into two transfers): 100,000Hz 0, 0, 0. 30,000Hz 19, 0, 20. 20,000Hz 20, 0, 20. 17,000, 15,000 and 13,000Hz all 20. 10,000 and 5,000Hz 20, 0, 20. So the read the qwstpad library uses only works between about 13,000 and 17,000Hz. Too narrow to put in a guide.
+  - Software I2C on the same two pins works every time, because it waits for the clock wire to actually rise. Runtime test: unbind `fe804000.i2c`, then `sudo dtoverlay i2c-gpio bus=1 i2c_gpio_sda=2 i2c_gpio_scl=3 i2c_gpio_delay_us=50`. With delay 2 (the default) nothing answers. With 20, 50, 100 and 200 every write and read passes, 100 of 100. At 50 the unmodified library gets 1000 of 1000 reads at 6.8ms each, and the bus is still `/dev/i2c-1`, so `QwSTPad()` and `i2cdetect -y 1` work unchanged. Read times: 3.8ms at delay 20, 6.8ms at 50, 11.6ms at 100.
+  - Why the default delay fails: the Pi counts the wire as high at a lower voltage than the gamepad's chip does, so the Pi moves on before the gamepad has seen the clock go high. The extra delay gives it time.
+  - Tigris checked: the PiSugar's auto startup switch is off, and power goes into the Pi's own USB-C port, not the PiSugar. SCL timed again with that confirmed: still 44 to 45 microseconds. So the switch doesn't remove the load.
+  - Permanent fix, on the Pi and in setup.sh: under `[all]` in config.txt, `dtparam=i2c_arm=off` and `dtoverlay=i2c-gpio,bus=1,i2c_gpio_sda=2,i2c_gpio_scl=3,i2c_gpio_delay_us=50`. The earlier `dtparam=i2c_arm=on` line stays, and the later `off` wins. Confirmed after a reboot: `/dev/i2c-1` exists, `i2cdetect -y 1` shows `21`, the unmodified library gets 1000 of 1000 reads at 6.8ms each, `test-buttons.py` prints `Gamepad: found`, and the screen and camera still work. The config from before this change is saved on the Pi as `/boot/firmware/config.txt.before-i2c-fix`.
+  - Still not proven that the PiSugar is what loads the wire. The test is to time SCL with the PiSugar off, and with the gamepad unplugged.
+  - What I got wrong earlier: "both wires read high and can be pulled low" only shows the wires aren't stuck. It says nothing about how fast they move.
+- 2026-12-15: `sudo` asked for a password in one SSH session and not in an earlier one. On this OS release sudo may only skip the password for a while after you've typed it once. Worth knowing for anything the game or its service runs with sudo.
+- 2026-12-15, from the same photo, the test on the real console: picture the right way up, A and B on the left next to the real A and B, X and Y on the right, all four turn green, 22 pictures a second. The real gamepad has minus and plus at the bottom centre under its four lights, and the two Qw/ST sockets at the top, so the drawing was changed to match (it had minus and plus at the top).
 - 2026-12-15: pinout.xyz also lists GPIO 25 as "LCD TE" (tear effect) on the Display HAT Mini. displayhatmini 0.0.2 doesn't use it.
 
 ## Measured
@@ -92,4 +108,5 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 |---|---|---|
 | Screen full updates per second | 23 | `test-buttons.py`, 8 seconds, includes drawing the picture with Pillow |
 | Seconds per depth photo | | test 5 |
+| One read of all the gamepad's buttons | 6.8ms | 1000 reads through qwstpad on software I2C, delay 50 |
 | Memory used by the game | | `free -h` while running. Idle after boot: 319MB used of 7.6GB |

@@ -38,10 +38,11 @@ SCREEN_BUTTONS = {
 }
 
 # The gamepad's ten buttons, by the names the qwstpad library gives them,
-# with the centre of each one in the drawing.
+# with the centre of each one in the drawing. It's laid out like the real
+# gamepad: minus and plus at the bottom, under its four little lights.
 PAD_BUTTONS = {
     "U": (95, 100), "D": (95, 144), "L": (73, 122), "R": (117, 122),
-    "-": (146, 98), "+": (174, 98),
+    "-": (146, 158), "+": (174, 158),
     "X": (225, 100), "B": (225, 144), "Y": (203, 122), "A": (247, 122),
 }
 PAD_NAMES = {"U": "up", "D": "down", "L": "left", "R": "right",
@@ -75,7 +76,7 @@ def colours(name, held, tested):
     return GREY, WHITE
 
 
-def draw_screen(draw, held, tested, pad_found, fps):
+def draw_screen(draw, held, tested, pad_found, fps, pad_lights=0):
     """Draw the whole test picture. held and tested are sets of names like
     "screen A" and "gamepad U"."""
     draw.rectangle((0, 0, WIDTH, HEIGHT), fill=BLACK)
@@ -106,6 +107,11 @@ def draw_screen(draw, held, tested, pad_found, fps):
             draw.ellipse((x - r, y - r, x + r, y + r), fill=fill)
             draw.text((x, y), label, font=SMALL if r == 8 else FONT,
                       fill=ink, anchor="mm")
+
+    for i in range(4):
+        lit = pad_found and i < pad_lights
+        x = 139 + i * 14
+        draw.rectangle((x, 132, x + 7, 138), fill=WHITE if lit else (30, 30, 36))
 
     total = len(SCREEN_BUTTONS) + (len(PAD_BUTTONS) if pad_found else 0)
     if not pad_found:
@@ -162,6 +168,7 @@ def main():
     pins = {"A": hat.BUTTON_A, "B": hat.BUTTON_B,
             "X": hat.BUTTON_X, "Y": hat.BUTTON_Y}
     tested, was_held = set(), set()
+    pad_lights = 0
     frames, fps = 0, 0.0
     started = last_retry = time.monotonic()
 
@@ -199,12 +206,13 @@ def main():
             if pad is not None and len(tested) != before:
                 # The gamepad's four lights fill up as its buttons pass.
                 done = sum(1 for n in tested if n.startswith("gamepad "))
+                pad_lights = done * 4 // len(PAD_BUTTONS)
                 try:
-                    pad.set_leds((1 << (done * 4 // len(PAD_BUTTONS))) - 1)
+                    pad.set_leds((1 << pad_lights) - 1)
                 except OSError:
                     pass
 
-            draw_screen(draw, held, tested, pad is not None, fps)
+            draw_screen(draw, held, tested, pad is not None, fps, pad_lights)
             hat.display()
             frames += 1
             elapsed = time.monotonic() - started

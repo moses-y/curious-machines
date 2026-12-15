@@ -229,7 +229,7 @@ Allow about 15 minutes. Every step prints one line saying what it's doing, so yo
 1. **Checks your Pi** is a 64-bit Pi and prints how much memory it has.
 2. **Updates the system.** This is the slow part, and it can sit quietly for a few minutes. That's normal, so don't close the terminal.
 3. **Installs the basics** for making a Python environment and scanning for the gamepad.
-4. **Turns on SPI and I2C.** The screen talks over SPI and the gamepad over I2C. Both are off on a fresh Pi.
+4. **Turns on SPI and I2C.** The screen talks over SPI and the gamepad over I2C. Both are off on a fresh Pi. It also adds two settings these parts need, so the screen and the gamepad work with the battery board fitted.
 5. **Starts the Pi in the terminal** instead of the desktop, so the desktop doesn't use up memory.
 6. **Lets your user reach the hardware.**
 7. **Installs the camera, maths, image and drawing libraries** that come with Raspberry Pi OS.
@@ -356,7 +356,7 @@ The screen lights up and shows a drawing of the console: the four buttons beside
 
 **Press every button, one at a time.** Each one turns yellow while you hold it, then stays green. Your terminal lists each press too.
 
-<!-- check: on the real console, that A and B draw on the same side as the real A and B, the picture is the right way up, and the gamepad drawing matches the gamepad (d-pad on the left, minus and plus in the middle, X at the top of the four on the right). Tell Claude what's different and the drawing gets fixed. -->
+<!-- check: once the gamepad is found, that each gamepad button lights its own spot in the drawing. The screen's four buttons and the picture's orientation are confirmed on the real console. -->
 
 A few extra things happen as you go:
 
@@ -376,7 +376,7 @@ When the screen says **Every button works!**, press `Ctrl+C` to stop. The screen
 i2cdetect -y 1
 ```
 
-You're looking for `21`. If the grid is empty, check the PiSugar's auto startup switch is off (step 4).
+You're looking for `21`. If the grid is empty, check the PiSugar's auto startup switch is off (step 4), then see [troubleshooting.md](troubleshooting.md).
 
 **If one button never turns green**, press it a few more times, firmly. If the rest of the gamepad works, the cable is fine and it's that button.
 

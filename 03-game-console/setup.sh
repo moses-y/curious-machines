@@ -92,6 +92,19 @@ else
   info "SPI told to leave GPIO 9 free for the screen"
   REBOOT_REASONS+=("SPI now leaves GPIO 9 free for the screen")
 fi
+# With the battery board fitted, the I2C clock wire (GPIO 3) rises too slowly
+# for the Pi's built-in I2C controller, and the gamepad never answers.
+# Software I2C on the same two pins waits for the wire, so it works every
+# time. It's still bus 1, so i2cdetect -y 1 and the gamepad library work as
+# normal.
+if grep -q '^dtoverlay=i2c-gpio,bus=1' "$CONFIG"; then
+  info "I2C is already set up to suit the gamepad"
+else
+  printf '\n[all]\n# Game Console: the gamepad uses software I2C, because the clock wire is slow with the battery board fitted\ndtparam=i2c_arm=off\ndtoverlay=i2c-gpio,bus=1,i2c_gpio_sda=2,i2c_gpio_scl=3,i2c_gpio_delay_us=50\n' \
+    | sudo tee -a "$CONFIG" >/dev/null
+  info "I2C set up to suit the gamepad"
+  REBOOT_REASONS+=("I2C was set up to suit the gamepad")
+fi
 [ -e /dev/spidev0.0 ] || REBOOT_REASONS+=("SPI was just turned on")
 [ -e /dev/i2c-1 ]     || REBOOT_REASONS+=("I2C was just turned on")
 
@@ -266,6 +279,13 @@ actually show.
 - Pimoroni Qw/ST Pad on the HAT's Qw/ST socket. I2C bus 1, address 0x21.
   D-pad, A, B, X, Y, plus, minus, and 4 LEDs. Library: qwstpad.
   The HAT and the gamepad both have buttons called A, B, X and Y.
+- The gamepad's I2C is software I2C on purpose. With the battery board
+  fitted, the clock wire (GPIO 3) takes about 44 microseconds to rise,
+  too slow for the Pi's built-in I2C controller. setup.sh adds
+  dtparam=i2c_arm=off and dtoverlay=i2c-gpio,bus=1,...,i2c_gpio_delay_us=50
+  to /boot/firmware/config.txt. Never remove them or turn the built-in
+  I2C back on. Reading the gamepad takes about 7 milliseconds, so read it
+  once per frame, not more.
 - Raspberry Pi Camera Module 3 on the CSI port, through picamera2.
 - PiSugar S Plus battery under the Pi. It can't report its level, so
   don't try to read it. Its auto startup switch stays off, because with
