@@ -236,19 +236,27 @@ to the Display HAT Mini over SPI, never X11.
 
 ## Hardware: NOT CONFIRMED YET
 
-These come from the product pages, not from this Pi. Check each one
-against the library's source on the Pi before using it, and replace
-this section with what the tests actually show.
+These come from the product pages and the libraries' published source,
+not from this Pi. Check each one against the library's source in the
+venv before using it, and replace this section with what the tests
+actually show.
 
 - Pimoroni Display HAT Mini on the GPIO header. 320x240 IPS, ST7789
   over SPI. Buttons A, B, X, Y on GPIO 5, 6, 16, 24. RGB LED on 17, 27, 22.
-  Backlight on 13. SPI on 7, 8, 9, 10, 11. Library: displayhatmini.
+  Backlight on 13. SPI port 0, chip select 1 (GPIO 7), data on 10,
+  clock on 11, data/command on GPIO 9. Library: displayhatmini.
+- displayhatmini imports RPi.GPIO, and pip builds the old RPi.GPIO into
+  the venv for it. Its edge detection (on_button_pressed) may not work
+  on this kernel. Test it, and poll read_button() if it doesn't.
 - Pimoroni Qw/ST Pad on the HAT's Qw/ST socket. I2C bus 1, address 0x21.
   D-pad, A, B, X, Y, plus, minus, and 4 LEDs. Library: qwstpad.
+  The HAT and the gamepad both have buttons called A, B, X and Y.
 - Raspberry Pi Camera Module 3 on the CSI port, through picamera2.
 - PiSugar S Plus battery under the Pi. It can't report its level, so
-  don't try to read it. Its auto power on feature stays off, because it
-  shares the I2C clock pin the gamepad needs.
+  don't try to read it. Its auto startup switch stays off, because with
+  it on the PiSugar holds the I2C clock pin (GPIO 3) low while charging
+  and the gamepad stops answering. Its button pulls the same pin low
+  while it's pressed.
 
 ## How to run things
 
