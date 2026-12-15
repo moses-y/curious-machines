@@ -53,8 +53,6 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 
 - `test-buttons.py` on the real console: the picture is the right way up, A and B draw on the same side as the real buttons, the gamepad drawing matches the gamepad, the screen's light and the gamepad's four lights come on, and the pictures a second figure (goes in Measured below)
 - The Pi's `~/game-console/CLAUDE.md` was written by the first setup.sh, so it still says "SPI on 7, 8, 9, 10, 11". It gets replaced with confirmed facts after the tests anyway.
-- RAM (Tigris thinks 8GB): `free -h`
-- OS release, Python and library versions: in `~/game-console/setup-versions.txt` after setup.sh
 - The RPi.GPIO build. displayhatmini asks pip for `RPi.GPIO`. The system's python3-rpi-lgpio doesn't count for pip, so pip compiles RPi.GPIO 0.7.1 (2022) into the venv, where it hides rpi-lgpio. Two things to watch in the filmed run:
   - Whether it compiles on Python 3.13. If the pip step dies here, the fix to try is `pip install --no-deps displayhatmini` plus `st7789`, with `sudo apt install python3-rpi-lgpio`.
   - Whether `on_button_pressed` works. RPi.GPIO's edge detection is known to fail on newer kernels (Project 02 hit this with blinkt). `read_button` should be fine.
@@ -66,16 +64,32 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 
 ## Commands that worked, in order
 
-- 2026-12-15: Tigris ran `bash setup.sh` on the Pi (the first version on GitHub) and it finished. The output and `setup-versions.txt` haven't been copied here yet.
+- 2026-12-15: Tigris ran `bash setup.sh` on the Pi (the first version on GitHub) and it finished. `setup-versions.txt`:
+  - Raspberry Pi 4 Model B Rev 1.5, Debian GNU/Linux 13 (trixie), kernel 6.18.65+rpt-rpi-v8, 7819MB RAM (the 8GB model)
+  - Python 3.13.5, numpy 2.2.4, pillow 11.1.0, pygame 2.6.1, picamera2 0.3.39, onnxruntime 1.32.0, displayhatmini 0.0.2, qwstpad 0.0.1
+- 2026-12-15: the GPIO 9 fix, run from the laptop over SSH: back up config.txt, append `[all]` and `dtoverlay=spi0-2cs,no_miso`, `sudo systemctl reboot`. The Pi was back about 40 seconds later.
+- 2026-12-15: `timeout -s INT 8 venv/bin/python -u test-buttons.py` over SSH: `Screen:  on`, 23 full pictures a second, clean exit. Nobody was pressing buttons, and the picture on the screen hasn't been looked at yet.
+- 2026-12-15: `rpicam-hello --list-cameras` finds `imx708_wide [4608x2592]`. That's the Camera Module 3 Wide, and the parts list links the standard one.
+- `i2cdetect` lives in `/usr/sbin`. It's found in a normal SSH login, but not when a command is passed straight to `ssh`.
 
 ## Failures and fixes
 
-(none yet)
+- 2026-12-15, step 12, `venv/bin/python test-buttons.py`: `Couldn't start the screen: (22, 'Invalid argument')`. The screen was seated properly.
+  - The odd wording gives the source away. gpiod turns the kernel's "invalid argument" into a Python ValueError, which prints as `(22, 'Invalid argument')`. spidev and RPi.GPIO errors don't look like that. So the kernel refused a pin that st7789 1.0.1 asked gpiod for: data/command on GPIO 9, or the backlight on 13.
+  - Confirmed on the Pi: asking gpiod for GPIO 9 gives `ValueError(22, 'Invalid argument')` and its line info says `used=True`. GPIO 13 is `used=False` and is handed over fine. GPIO 9 is SPI0's MISO pin, claimed since `raspi-config` turned SPI on, and this kernel won't hand a claimed pin to gpiod.
+  - Kernel `6.18.65+rpt-rpi-v8`. `pinctrl get 7-13` before the fix: 7 and 8 are outputs held high (the two chip selects), `9: a0 pd | lo // GPIO9 = SPI0_MISO`, 10 is SPI0_MOSI, 11 is SPI0_SCLK, 12 and 13 are inputs. config.txt had `dtparam=i2c_arm=on` and `dtparam=spi=on`.
+  - Fix chosen: `dtoverlay=spi0-2cs,no_miso` under `[all]` in `/boot/firmware/config.txt`, then a reboot, so SPI0 never claims GPIO 9. `dtoverlay -h spi0-2cs` on the Pi lists `no_miso`. setup.sh now adds the line in its SPI step. Confirmed 2026-12-15: after the reboot `pinctrl get 9` reads `GPIO9 = input`, `/dev/spidev0.0` and `/dev/spidev0.1` are both still there, and the test starts the screen with no error. The old config is saved on the Pi as `/boot/firmware/config.txt.before-spi-fix`.
+  - Fallback if it doesn't: `st7789==0.0.4` in the venv, the version displayhatmini 0.0.2 was written for, which sets the pins through RPi.GPIO.
+  - In the venv on the Pi: displayhatmini 0.0.2, st7789 1.0.1, gpiodevice 0.1.0, gpiod 2.2.0, spidev 3.6, RPi.GPIO 0.7.1 (so it did compile on Python 3.13), rpi-lgpio 0.6, lgpio 0.2.2.0, gpiozero 2.0.1. gpiochip0 is `pinctrl-bcm2711` with 58 lines.
+  - The Pi's config.txt also has `dtoverlay=nospi10` on line 52. It's under `[pi5]` in the stock file, so it does nothing on a Pi 4.
+  - The test's first error message blamed the screen's seating. That was wrong: a loose screen never raises an error, it just stays dark. The test now prints the full error.
+- 2026-12-15, the gamepad isn't answering. `i2cdetect -y 1` shows an empty grid and the test says `Gamepad: not found`. The bus itself is healthy: SDA and SCL both read high and the scan takes 0.05 seconds, so the PiSugar's switch isn't holding the clock low. Nothing is connected at 0x21, so it's the cable or the socket. Not fixed yet.
+- 2026-12-15: pinout.xyz also lists GPIO 25 as "LCD TE" (tear effect) on the Display HAT Mini. displayhatmini 0.0.2 doesn't use it.
 
 ## Measured
 
 | What | Value | How |
 |---|---|---|
-| Screen full updates per second | | test 2 |
+| Screen full updates per second | 23 | `test-buttons.py`, 8 seconds, includes drawing the picture with Pillow |
 | Seconds per depth photo | | test 5 |
-| Memory used by the game | | `free -h` while running |
+| Memory used by the game | | `free -h` while running. Idle after boot: 319MB used of 7.6GB |

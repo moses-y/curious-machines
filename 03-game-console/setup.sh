@@ -81,6 +81,17 @@ for iface in spi i2c; do
     info "${iface^^} turned on"
   fi
 done
+# The screen's data/command wire is on GPIO 9, which SPI normally keeps for
+# itself as its input pin. Without this line the screen library is refused
+# that pin and stops with (22, 'Invalid argument').
+if grep -q '^dtoverlay=spi0-2cs,no_miso' "$CONFIG"; then
+  info "SPI already leaves GPIO 9 free for the screen"
+else
+  printf '\n[all]\n# Game Console: the screen uses GPIO 9, so SPI leaves it alone\ndtoverlay=spi0-2cs,no_miso\n' \
+    | sudo tee -a "$CONFIG" >/dev/null
+  info "SPI told to leave GPIO 9 free for the screen"
+  REBOOT_REASONS+=("SPI now leaves GPIO 9 free for the screen")
+fi
 [ -e /dev/spidev0.0 ] || REBOOT_REASONS+=("SPI was just turned on")
 [ -e /dev/i2c-1 ]     || REBOOT_REASONS+=("I2C was just turned on")
 
@@ -245,6 +256,10 @@ actually show.
   over SPI. Buttons A, B, X, Y on GPIO 5, 6, 16, 24. RGB LED on 17, 27, 22.
   Backlight on 13. SPI port 0, chip select 1 (GPIO 7), data on 10,
   clock on 11, data/command on GPIO 9. Library: displayhatmini.
+- GPIO 9 is normally SPI's own input pin. setup.sh adds
+  dtoverlay=spi0-2cs,no_miso to /boot/firmware/config.txt so SPI leaves
+  it free. Without that line the screen stops with
+  (22, 'Invalid argument'). Never remove it.
 - displayhatmini imports RPi.GPIO, and pip builds the old RPi.GPIO into
   the venv for it. Its edge detection (on_button_pressed) may not work
   on this kernel. Test it, and poll read_button() if it doesn't.

@@ -13,6 +13,7 @@
 #
 import sys
 import time
+import traceback
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -143,10 +144,12 @@ def main():
     draw = ImageDraw.Draw(image)
     try:
         hat = DisplayHATMini(image)
-    except Exception as e:
-        sys.exit(f"Couldn't start the screen: {e}\n"
-                 "Check the screen is pressed all the way onto the Pi's pins,\n"
-                 "and that you rebooted after running setup.sh.")
+    except Exception:
+        # A loose screen never causes an error, it just stays dark. An error
+        # here means the Pi itself refused something, so show all of it.
+        traceback.print_exc()
+        sys.exit("\nCouldn't start the screen. The lines above say where it stopped.\n"
+                 "If you haven't rebooted since running setup.sh, do that first.")
     hat.set_backlight(1)
     hat.set_led(0, 0, 0)
     print("Screen:  on")
