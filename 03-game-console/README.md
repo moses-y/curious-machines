@@ -58,7 +58,7 @@ The Display HAT Mini sits on the Pi's GPIO header. The gamepad plugs into the HA
 
 Here's what each part uses. GPIO numbers in this guide use **BCM numbering**, rather than physical header positions:
 
-<!-- check: these come from the source code of the displayhatmini and qwstpad libraries. Update them if the tests on the Pi show anything different. -->
+<!-- check: the light's three pins. Everything else in this table is confirmed by the test in step 10 passing on the real console. -->
 
 | Part | How it connects | Pins | Address |
 |---|---|---|---|
@@ -255,7 +255,11 @@ sudo reboot
 
 Your terminal disconnects and may say `Connection closed` or `Broken pipe`. That's normal. The Pi is restarting, and your terminal is back on your laptop. Give it about 30 seconds.
 
-## 10. Install Claude Code
+## 10. Test the screen and buttons
+
+<!-- photo: test-buttons.jpg, the console with the test on its screen, a thumb on the d-pad and some of the buttons green -->
+
+Before bringing Claude in, check that every part you plugged in is working. This test lights up the screen and draws every button on the console.
 
 Connect to the Pi again:
 
@@ -265,7 +269,103 @@ ssh pi@game-console.local
 
 Type your password and press enter. It won't ask you to type `yes` this time.
 
-Install Claude Code:
+Go into the project folder the setup script made:
+
+```bash
+cd ~/game-console
+```
+
+Download the test:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/tigrisli/curious-machines/main/03-game-console/test-buttons.py -o test-buttons.py
+```
+
+Run it with the project's Python:
+
+```bash
+venv/bin/python test-buttons.py
+```
+
+<!-- screenshot test-buttons-1.png: the download and run commands typed in, then Screen: on, Gamepad: found, and the first few presses listed -->
+
+The screen lights up and shows a drawing of the console: the four buttons beside the screen, **A**, **B**, **X** and **Y**, and the ten on the gamepad.
+
+**Press every button, one at a time.** Each one turns yellow while you hold it, then stays green. Your terminal lists each press too.
+
+A few extra things happen as you go:
+
+- The little light next to the screen glows while you hold one of the screen's buttons.
+- The four lights on the gamepad fill up as more of its buttons turn green.
+- The bottom of the screen counts how many you've tested, and how many pictures a second the screen is drawing.
+
+When the screen says **Every button works!**, press `Ctrl+C` to stop. The screen goes dark again, and the terminal tells you how many buttons passed.
+
+<!-- screenshot test-buttons-2.png: after Ctrl+C, showing All 14 buttons work and the pictures a second line -->
+
+**If the screen stays dark**, shut the Pi down with `sudo shutdown now`, unplug it, and check the screen is pressed all the way onto the pins and not one row out.
+
+**If it says the gamepad wasn't found**, check both ends of its cable, then scan for it:
+
+```bash
+i2cdetect -y 1
+```
+
+You're looking for `21`. If the grid is empty, check the PiSugar's auto startup switch is off (step 4), then see [troubleshooting.md](troubleshooting.md).
+
+**If one button never turns green**, press it a few more times, firmly. If the rest of the gamepad works, the cable is fine and it's that button.
+
+## 11. Test the camera
+
+<!-- photo: test-camera.jpg, the console held up with the viewfinder showing the room behind it -->
+
+The camera is on the back of the console, so this test turns the screen into a viewfinder.
+
+Download the test:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/tigrisli/curious-machines/main/03-game-console/test-camera.py -o test-camera.py
+```
+
+Run it:
+
+```bash
+venv/bin/python test-camera.py
+```
+
+<!-- screenshot test-camera-1.png: the two commands typed in, then Camera: and Gamepad: found, and one photo listed -->
+
+Pick the console up and point its back at something. The screen shows what the camera sees, a little jerkily. That's normal, and it's smoother in a bright room.
+
+**Press A to take a photo.** Either A works, the one on the gamepad or the one beside the screen. The screen says **Taking a photo...**, then shows the photo for a couple of seconds. It's saved in the project folder as `test-photo.jpg`, and each new photo replaces the last one.
+
+Press `Ctrl+C` to stop. The screen goes dark and the camera is switched off.
+
+**If the picture is black**, the camera is probably facing the desk. Pick the console up. If it's still black, check for a clear protective film over the lens.
+
+**If the picture is on its side or upside down**, your camera is fitted a different way round. Open the test, find `ROTATE = 90` near the top, and try `0`, `180` or `270` until the picture is the right way up:
+
+```bash
+nano test-camera.py
+```
+
+Press `Ctrl+O`, then Enter to save, and `Ctrl+X` to exit.
+
+**If it says it couldn't start the camera**, shut the Pi down, check both ends of the ribbon cable (step 3), then look for the camera:
+
+```bash
+rpicam-hello --list-cameras
+```
+
+It should list one camera. If it says **No cameras available**, the ribbon isn't making contact.
+
+That's the screen, the buttons and the camera working. Now for Claude.
+
+<!-- next: a depth model test goes here as step 12, before Claude, and the two Claude steps move down one -->
+
+## 12. Install Claude Code
+
+You're still connected to the Pi from the tests. Install Claude Code:
 
 ```bash
 curl -fsSL https://claude.ai/install.sh | bash
@@ -291,7 +391,7 @@ claude --version
 
 If that prints a version number, you're set.
 
-## 11. Start Claude
+## 13. Start Claude
 
 Claude reads the `CLAUDE.md` that the setup script wrote, so start it from inside the project folder:
 
@@ -330,62 +430,4 @@ Claude Code is ready, and it already knows what hardware it's running on.
 
 <!-- screenshot activate-claude-6.png: Claude Code open in ~/game-console, waiting for a prompt -->
 
-## 12. Test the screen and buttons
-
-<!-- photo: test-buttons.jpg, the console with the test on its screen, a thumb on the d-pad and some of the buttons green -->
-
-Before asking Claude to build anything, check that every part you plugged in is working. This test lights up the screen and draws every button on the console.
-
-**Leave Claude for a moment.** Type `/exit` and press enter. You're back at the `pi@game-console` prompt, still inside the project folder.
-
-Download the test:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/tigrisli/curious-machines/main/03-game-console/test-buttons.py -o test-buttons.py
-```
-
-Run it with the project's Python:
-
-```bash
-venv/bin/python test-buttons.py
-```
-
-<!-- screenshot test-buttons-1.png: the two commands typed in, then Screen: on, Gamepad: found, and the first few presses listed -->
-
-The screen lights up and shows a drawing of the console: the four buttons beside the screen, **A**, **B**, **X** and **Y**, and the ten on the gamepad.
-
-**Press every button, one at a time.** Each one turns yellow while you hold it, then stays green. Your terminal lists each press too.
-
-<!-- check: once the gamepad is found, that each gamepad button lights its own spot in the drawing. The screen's four buttons and the picture's orientation are confirmed on the real console. -->
-
-A few extra things happen as you go:
-
-- The little light next to the screen glows while you hold one of the screen's buttons.
-- The four lights on the gamepad fill up as more of its buttons turn green.
-- The bottom of the screen counts how many you've tested, and how many pictures a second the screen is drawing.
-
-When the screen says **Every button works!**, press `Ctrl+C` to stop. The screen goes dark again, and the terminal tells you how many buttons passed.
-
-<!-- screenshot test-buttons-2.png: after Ctrl+C, showing All 14 buttons work and the pictures a second line -->
-
-**If the screen stays dark**, shut the Pi down with `sudo shutdown now`, unplug it, and check the screen is pressed all the way onto the pins and not one row out.
-
-**If it says the gamepad wasn't found**, check both ends of its cable, then scan for it:
-
-```bash
-i2cdetect -y 1
-```
-
-You're looking for `21`. If the grid is empty, check the PiSugar's auto startup switch is off (step 4), then see [troubleshooting.md](troubleshooting.md).
-
-**If one button never turns green**, press it a few more times, firmly. If the rest of the gamepad works, the cable is fine and it's that button.
-
-Start Claude again:
-
-```bash
-claude
-```
-
-It opens straight away this time, with nothing to log in to.
-
-<!-- next: test the camera and the depth model, then the prompts that build the game -->
+<!-- next: the prompts that build the game -->

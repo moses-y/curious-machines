@@ -13,6 +13,8 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 - 2026-12-15: The venv pip install is pinned to the system numpy version, so onnxruntime can't pull in a second numpy that picamera2 wasn't built against. Not yet tested on the Pi.
 - 2026-12-15: Gamepad cradle STL is in the repo as `gamepad-cradle.stl`.
 - 2026-12-15: Steps 1 to 11 are filmed, so new steps go after step 11 and setup.sh's printed steps stay as they are. The screen and button test is step 12, downloaded with its own curl command instead of being added to setup.sh.
+- 2026-12-15, later the same day: the guide's order changed so the tests come before Claude. Tigris agreed after I recommended it. New order: 9 setup script, 10 test the screen and buttons, 11 test the camera, 12 install Claude Code, 13 start Claude. A depth test would become step 12 and push the Claude steps down one. Nothing is refilmed, only cut in a different order: the "connect to the Pi again" moment now opens step 10. Notes above and below that say "step 12" for the button test or "step 13" for the camera test were written before the change.
+- setup.sh's Done box still says "ssh back in and install Claude Code", which was true when it was filmed. The guide now tests first. Left alone so the printed output matches the footage.
 - 2026-12-15: `troubleshooting.md` started, with the two real failures from today (GPIO 9 and the slow I2C clock wire).
 - 2026-12-15: `test-buttons.py` covers three of the five part tests in one go (screen, the screen's buttons, gamepad). It polls `read_button` and never uses `on_button_pressed`, so it doesn't depend on RPi.GPIO's edge detection. Camera and depth tests still to write.
 
@@ -52,7 +54,7 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 
 ## Still to check on the Pi
 
-- `test-buttons.py` with the gamepad found: each gamepad button lights its own spot, and the gamepad's four lights fill up. Also whether the screen board's own light glows while a screen button is held.
+- Whether the screen board's own light glows while a screen button is held, and the gamepad's four lights fill up during the test. Tigris hasn't said either way.
 - The Pi's `~/game-console/CLAUDE.md` was written by the first setup.sh, so it still says "SPI on 7, 8, 9, 10, 11". It gets replaced with confirmed facts after the tests anyway.
 - The RPi.GPIO build. displayhatmini asks pip for `RPi.GPIO`. The system's python3-rpi-lgpio doesn't count for pip, so pip compiles RPi.GPIO 0.7.1 (2022) into the venv, where it hides rpi-lgpio. Two things to watch in the filmed run:
   - Whether it compiles on Python 3.13. If the pip step dies here, the fix to try is `pip install --no-deps displayhatmini` plus `st7789`, with `sudo apt install python3-rpi-lgpio`.
@@ -71,6 +73,17 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 - 2026-12-15: `timeout -s INT 8 venv/bin/python -u test-buttons.py` over SSH: `Screen:  on`, 23 full pictures a second, clean exit. Nobody was pressing buttons, and the picture on the screen hasn't been looked at yet.
 - 2026-12-15: `rpicam-hello --list-cameras` finds `imx708_wide [4608x2592]`. That's the Camera Module 3 Wide, and the parts list links the standard one.
 - `i2cdetect` lives in `/usr/sbin`. It's found in a normal SSH login, but not when a command is passed straight to `ssh`.
+
+- 2026-12-15: step 12 passes on the real console. Tigris ran `venv/bin/python test-buttons.py` with the version now on GitHub and reports every button works: the four beside the screen and all ten on the gamepad.
+
+- 2026-12-15: `test-camera.py` written (guide step 13): the screen as a viewfinder, A on the gamepad or beside the screen takes a 2304x1728 photo, saved as `test-photo.jpg`. Its camera code was run on the Pi without the screen, because the button test was using it: camera starts in 0.6 seconds, viewfinder frames are 240x320x3, a photo takes 0.5 seconds and is about 650KB, the viewfinder carries on afterwards, no temporary file is left behind. The frames were almost black (brightness 3, 1, 1 out of 255) and came at 16 a second, so the camera was facing the desk or the room was dark. Then the whole test ran with the screen for 12 seconds over SSH: `Camera:  imx708_wide`, `Gamepad: found`, 15 pictures a second on the viewfinder, clean exit. Nobody pressed A and nobody has looked at the picture yet, so which way up it is and whether the colours are right are still to check.
+- 2026-12-15: Tigris asked for the camera's picture to be turned 90 degrees clockwise, so the camera sits on its side on the back of the console. `ROTATE = 90` is now the default in `test-camera.py`. The camera can only flip its own picture (half a turn), so for a quarter turn the test asks for a tall 240x320 picture and turns it with numpy, and turns the saved photo with Pillow. Checked on the Pi with a marked corner: the camera's top-left lands top-right on the screen and in the photo, which is clockwise. Saved photos are still 2304x1728 and take 0.7 seconds. The game will need the same turn.
+- picamera2's format name "BGR888" gives red, green, blue in that order, which is what Pillow wants. "RGB888" gives them backwards.
+- libcamera prints three warnings about `imx708_wide` having no static properties every time the camera starts. Harmless. The test sets `LIBCAMERA_LOG_LEVELS=*:ERROR` to hide them.
+
+- A trap when checking the Pi over SSH: `pgrep -f test-buttons.py` matches the SSH command that contains those words, so it always says the test is running. Use `pgrep -a -x python` instead. This fooled me several times on 2026-12-15, and pausing "the test" once paused my own command.
+
+- 2026-12-15: step 13 passes on the real console. Tigris ran `venv/bin/python test-camera.py` with `ROTATE = 90` and reports it's working great. Not asked one by one: mirroring, colours, and whether A was tried on both the gamepad and the screen.
 
 ## Failures and fixes
 
@@ -108,5 +121,6 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 |---|---|---|
 | Screen full updates per second | 23 | `test-buttons.py`, 8 seconds, includes drawing the picture with Pillow |
 | Seconds per depth photo | | test 5 |
+| One full photo, 2304x1728 | 0.5s | `test-camera.py`'s take_photo, includes switching the camera's mode and back |
 | One read of all the gamepad's buttons | 6.8ms | 1000 reads through qwstpad on software I2C, delay 50 |
 | Memory used by the game | | `free -h` while running. Idle after boot: 319MB used of 7.6GB |
