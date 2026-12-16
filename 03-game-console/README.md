@@ -359,11 +359,48 @@ rpicam-hello --list-cameras
 
 It should list one camera. If it says **No cameras available**, the ribbon isn't making contact.
 
-That's the screen, the buttons and the camera working. Now for Claude.
+## 12. Test the depth model
 
-<!-- next: a depth model test goes here as step 12, before Claude, and the two Claude steps move down one -->
+<!-- photo: test-depth.jpg, the console held up with a depth picture of the room on its screen -->
 
-## 12. Install Claude Code
+This is the part that turns a photo into a place. The depth model looks at a picture and works out how far away everything in it is. It runs on the Pi itself, with no internet.
+
+Download the test:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/tigrisli/curious-machines/main/03-game-console/test-depth.py -o test-depth.py
+```
+
+Run it:
+
+```bash
+venv/bin/python test-depth.py
+```
+
+<!-- screenshot test-depth-1.png: the two commands typed in, then Depth model: ready, Camera: and Gamepad: found, and two or three depth times listed -->
+
+It takes a few seconds to get the model ready, then the screen is a viewfinder again.
+
+**Point it at something with near and far in it**, like a chair in front of a wall or your hand held out in front of the room, and **press A**.
+
+The screen counts while the model thinks, which takes about half a second. Then it shows the depth picture: **bright is near, dark is far**.
+
+<!-- photo: depth-example.jpg, a photo and its depth picture side by side -->
+
+- **Press B** to flip between the photo and its depth picture, so you can see what the model made of it.
+- **Press A** to go back to the viewfinder and try something else.
+
+It only knows nearer and further, not real distances. The nearest thing in the picture is always the brightest, whether it's ten centimetres away or two metres. Flat, plain things like a blank wall or a window can confuse it, and that's normal.
+
+The last depth picture is saved in the project folder as `test-depth.png`. Press `Ctrl+C` to stop.
+
+**If it says it can't find the depth model**, the download in step 9 didn't finish. Run `bash ~/setup.sh` again.
+
+**If the depth picture looks like noise**, try a brighter room. The model can only work with what the camera can see.
+
+That's every part working: the screen, the buttons, the camera and the depth model. Now for Claude.
+
+## 13. Install Claude Code
 
 You're still connected to the Pi from the tests. Install Claude Code:
 
@@ -391,7 +428,7 @@ claude --version
 
 If that prints a version number, you're set.
 
-## 13. Start Claude
+## 14. Start Claude
 
 Claude reads the `CLAUDE.md` that the setup script wrote, so start it from inside the project folder:
 

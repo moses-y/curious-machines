@@ -13,7 +13,7 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 - 2026-12-15: The venv pip install is pinned to the system numpy version, so onnxruntime can't pull in a second numpy that picamera2 wasn't built against. Not yet tested on the Pi.
 - 2026-12-15: Gamepad cradle STL is in the repo as `gamepad-cradle.stl`.
 - 2026-12-15: Steps 1 to 11 are filmed, so new steps go after step 11 and setup.sh's printed steps stay as they are. The screen and button test is step 12, downloaded with its own curl command instead of being added to setup.sh.
-- 2026-12-15, later the same day: the guide's order changed so the tests come before Claude. Tigris agreed after I recommended it. New order: 9 setup script, 10 test the screen and buttons, 11 test the camera, 12 install Claude Code, 13 start Claude. A depth test would become step 12 and push the Claude steps down one. Nothing is refilmed, only cut in a different order: the "connect to the Pi again" moment now opens step 10. Notes above and below that say "step 12" for the button test or "step 13" for the camera test were written before the change.
+- 2026-12-15, later the same day: the guide's order changed so the tests come before Claude. Tigris agreed after I recommended it. Order now, with the depth test added on 2026-12-16: 9 setup script, 10 test the screen and buttons, 11 test the camera, 12 test the depth model, 13 install Claude Code, 14 start Claude. Nothing is refilmed, only cut in a different order: the "connect to the Pi again" moment now opens step 10. Notes above and below that say "step 12" for the button test or "step 13" for the camera test were written before the change.
 - setup.sh's Done box still says "ssh back in and install Claude Code", which was true when it was filmed. The guide now tests first. Left alone so the printed output matches the footage.
 - 2026-12-15: `troubleshooting.md` started, with the two real failures from today (GPIO 9 and the slow I2C clock wire).
 - 2026-12-15: `test-buttons.py` covers three of the five part tests in one go (screen, the screen's buttons, gamepad). It polls `read_button` and never uses `on_button_pressed`, so it doesn't depend on RPi.GPIO's edge detection. Camera and depth tests still to write.
@@ -85,6 +85,12 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 
 - 2026-12-15: step 13 passes on the real console. Tigris ran `venv/bin/python test-camera.py` with `ROTATE = 90` and reports it's working great. Not asked one by one: mirroring, colours, and whether A was tried on both the gamepad and the screen.
 
+- 2026-12-15: `test-depth.py` written: viewfinder, A runs MiDaS on the frame in a background thread while the screen counts up, then shows the depth picture (bright is near) and the seconds it took. B flips between photo and depth, A goes back. Saves the last depth picture as `test-depth.png`. Checked on the laptop only, against stand-ins for the screen, gamepad, camera and model: the button logic, the drawing and the tidy-up work. The Pi was off the network for a while (`game-console.local` didn't resolve), then came back.
+- 2026-12-16: `test-depth.py` run on the Pi. Without the screen first: the model's input is named `0`, shape 1x3x256x256, output 1x256x256. Loading and one warm-up run takes 2.9 seconds the first time after a boot and 0.9 seconds after that. Eight runs on a made-up picture: 0.42 to 0.43 seconds each. A real camera frame: 0.44 seconds. Peak memory for the whole test program 203MB. Then the real test with the screen for 12 seconds over SSH: model, camera and gamepad all found, clean exit. Nobody pressed A, so the depth picture itself hasn't been looked at on the console.
+- `timeout -s INT` sends the interrupt twice (to the program and to its group), which caught the depth test mid-tidy-up and left a traceback. The test's tidy-up now ignores a second ctrl+c. `test-buttons.py` and `test-camera.py` don't have that line.
+
+- 2026-12-16: step 12 passes on the real console. Tigris ran `venv/bin/python test-depth.py` and confirms the depth picture looks right: the nearest thing comes out brightest and it lines up with the photo. That's all five part tests done (gamepad, screen, buttons, camera, depth). Next is the prompts that build the game.
+
 ## Failures and fixes
 
 - 2026-12-15, step 12, `venv/bin/python test-buttons.py`: `Couldn't start the screen: (22, 'Invalid argument')`. The screen was seated properly.
@@ -120,7 +126,8 @@ Raw notes for writing the guide. Newest at the bottom of each section.
 | What | Value | How |
 |---|---|---|
 | Screen full updates per second | 23 | `test-buttons.py`, 8 seconds, includes drawing the picture with Pillow |
-| Seconds per depth photo | | test 5 |
+| Seconds per depth photo | 0.42 | `test-depth.py`, MiDaS v2.1 small at 256x256, onnxruntime 1.32.0 on all four cores |
+| Depth model ready after starting | 2.9s cold, 0.9s warm | `test-depth.py`, includes one warm-up run |
 | One full photo, 2304x1728 | 0.5s | `test-camera.py`'s take_photo, includes switching the camera's mode and back |
 | One read of all the gamepad's buttons | 6.8ms | 1000 reads through qwstpad on software I2C, delay 50 |
-| Memory used by the game | | `free -h` while running. Idle after boot: 319MB used of 7.6GB |
+| Memory used by the game | | `free -h` while running. Idle after boot: 319MB used of 7.6GB. The depth test alone peaks at 203MB |
